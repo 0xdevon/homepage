@@ -5,19 +5,30 @@
   --text: #172033;
   --muted: #667085;
   --muted-2: #8a94a6;
-  --card: rgba(255, 255, 255, 0.48);
-  --card-strong: rgba(255, 255, 255, 0.64);
-  --border: rgba(120, 133, 155, 0.15);
-  --shadow: none;
-  --shadow-soft: none;
+  /* Liquid glass（复刻 tool.subnsub.com 的 .lm-card 玻璃模式） */
+  --glass-blur: 8px;
+  --glass-sat: 144%;
+  --card: transparent;                                  /* 面板本身不上底色，完全靠 backdrop-filter */
+  --card-solid: #ffffff;                                /* 不支持 backdrop-filter 时的实心兜底 */
+  --card-strong: color-mix(in srgb, #ffffff 58%, transparent);
+  --surface: color-mix(in srgb, #ffffff 32%, transparent);   /* 面板内的卡片 / 胶囊 */
+  /* 描边用半透明白色，像玻璃边缘的反光，而不是深色轮廓线 */
+  --border: rgba(255, 255, 255, 0.55);                  /* 面板边框 */
+  --border-2: rgba(255, 255, 255, 0.5);                 /* 内部卡片边框 */
+  --border-hover: rgba(255, 255, 255, 0.85);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.45);   /* 顶部一道细高光，增加玻璃厚度感 */
+  /* 投影改为很淡的冷色调，只用来把面板轻轻托起来，不再出现发黑的边角 */
+  --shadow: 0 10px 30px rgba(40, 70, 110, 0.06);
+  --shadow-soft: 0 6px 18px rgba(40, 70, 110, 0.06);
   --accent: #5b8cff;
   --accent-2: #8fd3ff;
   --accent-3: #ffc6e8;
   --success: #15a46c;
-  --radius-xl: 34px;
-  --radius-lg: 26px;
-  --radius-md: 20px;
-  --blur: blur(30px) saturate(138%);
+  --radius-xl: 21.7px;
+  --radius-lg: 18.5px;
+  --radius-md: 15.3px;
+  --radius-sm: 11px;
+  --blur: blur(var(--glass-blur)) saturate(var(--glass-sat));
   --max-width: 1180px;
   --background-image: none;
   --background-opacity: 0.36;
@@ -33,11 +44,18 @@ html[data-theme="dark"] {
   --text: #f6f7fb;
   --muted: #a4adbd;
   --muted-2: #717b8d;
-  --card: rgba(25, 31, 43, 0.48);
-  --card-strong: rgba(31, 38, 52, 0.64);
-  --border: rgba(255, 255, 255, 0.09);
-  --shadow: 0 24px 80px rgba(0, 0, 0, 0.22);
-  --shadow-soft: 0 12px 36px rgba(0, 0, 0, 0.16);
+  /* 参考站点的深色模式背景本身是暗的；这里的壁纸在深色下依然很亮，
+     所以给面板垫一层 50% 的深色，否则浅色文字会看不清 */
+  --card: color-mix(in srgb, #0d1118 50%, transparent);
+  --card-solid: #151b25;
+  --card-strong: color-mix(in srgb, #1f2634 58%, transparent);
+  --surface: color-mix(in srgb, #ffffff 6%, transparent);
+  --border: rgba(255, 255, 255, 0.14);
+  --border-2: rgba(255, 255, 255, 0.09);
+  --border-hover: rgba(255, 255, 255, 0.24);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  --shadow-soft: 0 6px 18px rgba(0, 0, 0, 0.12);
   --accent: #7aa7ff;
   --accent-2: #75ddff;
   --accent-3: #ff8fd3;
@@ -59,20 +77,12 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
   color: var(--text);
   background:
-    radial-gradient(circle at 12% 10%, rgba(143, 211, 255, 0.52), transparent 32vw),
-    radial-gradient(circle at 88% 8%, rgba(255, 198, 232, 0.46), transparent 34vw),
-    radial-gradient(circle at 68% 88%, rgba(91, 140, 255, 0.20), transparent 30vw),
-    linear-gradient(135deg, var(--bg), var(--bg-2));
+          radial-gradient(circle at 12% 10%, rgba(143, 211, 255, 0.52), transparent 32vw),
+          radial-gradient(circle at 88% 8%, rgba(255, 198, 232, 0.46), transparent 34vw),
+          radial-gradient(circle at 68% 88%, rgba(91, 140, 255, 0.20), transparent 30vw),
+          linear-gradient(135deg, var(--bg), var(--bg-2));
   overflow-x: hidden;
   transition: background 280ms ease, color 280ms ease;
-}
-
-html[data-theme="dark"] body {
-  background:
-    radial-gradient(circle at 12% 10%, rgba(96, 156, 255, 0.30), transparent 34vw),
-    radial-gradient(circle at 88% 8%, rgba(255, 134, 214, 0.24), transparent 36vw),
-    radial-gradient(circle at 68% 88%, rgba(105, 220, 255, 0.20), transparent 32vw),
-    linear-gradient(135deg, var(--bg), var(--bg-2));
 }
 
 body::before {
@@ -96,8 +106,8 @@ body::after {
   inset: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(255,255,255,0.28) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.22) 1px, transparent 1px);
+          linear-gradient(rgba(255,255,255,0.28) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255,255,255,0.22) 1px, transparent 1px);
   background-size: 72px 72px;
   mask-image: radial-gradient(circle at center, black, transparent 78%);
   opacity: 0.20;
@@ -128,24 +138,19 @@ button {
   position: relative;
   border: 1px solid var(--border);
   background: var(--card);
-  box-shadow: var(--shadow);
+  box-shadow: var(--glass-highlight), var(--shadow);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
   overflow: hidden;
 }
 
-.glass::after {
-  content: "";
-  position: absolute;
-  inset: 1px;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(135deg, rgba(255,255,255,0.24), transparent 38%, rgba(255,255,255,0.08));
-  opacity: 0.38;
-}
+/* 参考实现没有额外的斜向高光层，玻璃感只来自 blur + saturate + 细边框 + 双层投影 */
 
-html[data-theme="dark"] .glass::after {
-  opacity: 0.26;
+/* 不支持 backdrop-filter 的环境（旧浏览器 / 部分 WebView）退回实心卡片，保证可读性 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--card-solid);
+  }
 }
 
 .sidebar {
@@ -177,10 +182,10 @@ html[data-theme="dark"] .glass::after {
   letter-spacing: -0.06em;
   color: rgba(255, 255, 255, 0.92);
   background:
-    linear-gradient(145deg, rgba(255,255,255,0.86), rgba(255,255,255,0.22)),
-    radial-gradient(circle at 20% 18%, var(--accent-2), transparent 42%),
-    radial-gradient(circle at 76% 80%, var(--accent-3), transparent 46%),
-    linear-gradient(135deg, var(--accent), #c6d7ff);
+          linear-gradient(145deg, rgba(255,255,255,0.86), rgba(255,255,255,0.22)),
+          radial-gradient(circle at 20% 18%, var(--accent-2), transparent 42%),
+          radial-gradient(circle at 76% 80%, var(--accent-3), transparent 46%),
+          linear-gradient(135deg, var(--accent), #c6d7ff);
 }
 
 .avatar.has-image {
@@ -215,15 +220,11 @@ html[data-theme="dark"] .glass::after {
   gap: 8px;
   padding: 8px 12px;
   border-radius: 999px;
-  background: rgba(255,255,255,0.28);
-  border: 1px solid var(--border);
+  background: var(--surface);
+  border: 1px solid var(--border-2);
   color: var(--muted);
   font-size: 13px;
   margin-top: 24px;
-}
-
-html[data-theme="dark"] .status {
-  background: rgba(255,255,255,0.045);
 }
 
 .dot {
@@ -248,10 +249,6 @@ html[data-theme="dark"] .status {
   letter-spacing: 0.12em;
 }
 
-html[data-theme="dark"] .section-title {
-  color: #a7b1c4;
-}
-
 .social-grid {
   position: relative;
   z-index: 1;
@@ -268,21 +265,17 @@ html[data-theme="dark"] .section-title {
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 18px;
-  background: rgba(255,255,255,0.30);
-  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border-2);
   transition: transform 180ms ease, background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
-}
-
-html[data-theme="dark"] .social-card {
-  background: rgba(255,255,255,0.045);
 }
 
 .social-card:hover {
   transform: translateY(-2px);
   background: var(--card-strong);
   box-shadow: var(--shadow-soft);
-  border-color: rgba(91, 140, 255, 0.32);
+  border-color: var(--border-hover);
 }
 
 .icon {
@@ -357,20 +350,16 @@ html[data-theme="dark"] .social-card {
   margin-top: 16px;
   width: 100%;
   height: 50px;
-  border: 1px solid var(--border);
-  border-radius: 18px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-lg);
   color: var(--text);
-  background: rgba(255,255,255,0.30);
+  background: var(--surface);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   transition: transform 180ms ease, background 180ms ease;
-}
-
-html[data-theme="dark"] .theme-btn {
-  background: rgba(255,255,255,0.045);
 }
 
 .theme-btn:hover {
@@ -466,7 +455,9 @@ html[data-theme="light"] .theme-icon {
   .shell {
     height: 100vh;
     padding: var(--desktop-edge) 0;
-    overflow: hidden;
+    /* 不要在 .shell 上 overflow: hidden：它和面板一样宽，会把面板投影从左右两侧硬生生切掉，
+       在圆角外面留下一截发灰的阴影边。body 已经 overflow: hidden，页面不会出现滚动条 */
+    overflow: visible;
   }
 
   .sidebar {
@@ -537,13 +528,9 @@ html[data-theme="light"] .theme-icon {
   gap: 6px;
   padding: 5px;
   border-radius: 999px;
-  background: rgba(255,255,255,0.28);
-  border: 1px solid var(--border);
+  background: var(--surface);
+  border: 1px solid var(--border-2);
   flex-shrink: 0;
-}
-
-html[data-theme="dark"] .feed-tabs {
-  background: rgba(255,255,255,0.045);
 }
 
 .tab {
@@ -582,9 +569,9 @@ html[data-theme="dark"] .feed-tabs {
   display: grid;
   gap: 8px;
   padding: 16px;
-  border-radius: 22px;
-  background: rgba(255,255,255,0.30);
-  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border-2);
 }
 
 .rss-more {
@@ -600,13 +587,7 @@ html[data-theme="dark"] .feed-tabs {
 .rss-more:hover {
   transform: translateY(-1px);
   background: var(--card-strong);
-  border-color: rgba(91, 140, 255, 0.32);
-}
-
-html[data-theme="dark"] .rss-item,
-html[data-theme="dark"] .empty-state,
-html[data-theme="dark"] .rss-more {
-  background: rgba(255,255,255,0.04);
+  border-color: var(--border-hover);
 }
 
 .rss-item {
@@ -616,7 +597,7 @@ html[data-theme="dark"] .rss-more {
 .rss-item:hover {
   transform: translateY(-2px);
   background: var(--card-strong);
-  border-color: rgba(91, 140, 255, 0.32);
+  border-color: var(--border-hover);
 }
 
 .rss-meta {
@@ -664,29 +645,29 @@ html[data-theme="dark"] .rss-more {
   text-align: center;
   padding: 4px 0 10px;
   text-shadow:
-    0 1px 2px rgba(255, 255, 255, 0.92),
-    0 0 14px rgba(255, 255, 255, 0.72);
+          0 1px 2px rgba(255, 255, 255, 0.92),
+          0 0 14px rgba(255, 255, 255, 0.72);
 }
 
 html[data-theme="dark"] .footer {
   color: rgba(246, 247, 251, 0.76);
   text-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.78),
-    0 0 14px rgba(0, 0, 0, 0.62);
+          0 1px 2px rgba(0, 0, 0, 0.78),
+          0 0 14px rgba(0, 0, 0, 0.62);
 }
 
 .fade-in {
-  animation: fadeIn 560ms ease both;
+  animation: fadeIn 200ms ease both;
 }
 
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.99);
+    transform: translateY(8px) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: none;
   }
 }
 
@@ -735,16 +716,9 @@ html[data-theme="dark"] .footer {
 @media (max-width: 560px) {
   body {
     background:
-      radial-gradient(circle at 12% 2%, rgba(143, 211, 255, 0.38), transparent 70vw),
-      radial-gradient(circle at 88% 4%, rgba(255, 198, 232, 0.34), transparent 76vw),
-      linear-gradient(135deg, var(--bg), var(--bg-2));
-  }
-
-  html[data-theme="dark"] body {
-    background:
-      radial-gradient(circle at 12% 2%, rgba(96, 156, 255, 0.24), transparent 70vw),
-      radial-gradient(circle at 88% 4%, rgba(255, 134, 214, 0.20), transparent 76vw),
-      linear-gradient(135deg, var(--bg), var(--bg-2));
+            radial-gradient(circle at 12% 2%, rgba(143, 211, 255, 0.38), transparent 70vw),
+            radial-gradient(circle at 88% 4%, rgba(255, 198, 232, 0.34), transparent 76vw),
+            linear-gradient(135deg, var(--bg), var(--bg-2));
   }
 
   .shell {
@@ -755,7 +729,7 @@ html[data-theme="dark"] .footer {
   .sidebar,
   .hero,
   .rss-panel {
-    border-radius: 28px;
+    border-radius: var(--radius-xl);
   }
 
   .profile-top {
@@ -808,9 +782,7 @@ html[data-theme="dark"] .footer {
   }
 
   .rss-item p {
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
-    max-height: calc(1.65em * 1);
+    display: none;
   }
 }
 
