@@ -19,6 +19,7 @@
   },
   "background": {
     "image": "assets/images/background.webp",
+    "version": "20260928",
     "opacity": 0.8,
     "blur": 0,
     "position": "center",
