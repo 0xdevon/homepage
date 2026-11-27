@@ -26,7 +26,8 @@ personal-homepage-ios26/
 │   ├── icons/
 │   └── images/background.svg
 ├── functions/
-│   └── rss-proxy.js
+│   ├── rss-proxy.js
+│   └── guestbook.js
 └── workers/rss-proxy-worker.js
 ```
 
@@ -167,6 +168,37 @@ https://rss-proxy.yourname.workers.dev/
 ```
 
 If `proxyEndpoint` is left empty, the page will try to read RSS feeds directly. Because of CORS restrictions, many sources may fail and the page may eventually show fallback placeholders.
+
+## Guestbook
+
+The guestbook shares the right-hand panel with RSS (toggle at the top-left). Backend: `functions/guestbook.js` (Pages Function) + Cloudflare D1, with Turnstile for spam protection. New messages are hidden until approved. Remove the `guestbook` block from `config.json` to disable it.
+
+### Setup
+
+1. Create a D1 database in the Cloudflare dashboard (Storage & Databases → D1).
+2. Bind it to the Pages project: Settings → Bindings → D1 database, variable name `DB`.
+3. Create a Turnstile widget for your domain (Managed mode).
+4. Put the **Site Key** in `config.json > guestbook.turnstileSiteKey` (the repo ships Cloudflare's test key; replace it in production).
+5. Add the **Secret Key** as a Pages secret named `TURNSTILE_SECRET`.
+6. Redeploy. The table is created automatically on the first request.
+
+### Moderation
+
+Run SQL in the D1 Console:
+
+```sql
+SELECT id, name, contact, content FROM messages WHERE approved = 0;
+UPDATE messages SET approved = 1, reply = 'Thanks!' WHERE id = 3;
+DELETE FROM messages WHERE id = 3;
+```
+
+### Local development
+
+```bash
+npx wrangler pages dev . --d1 DB --binding TURNSTILE_SECRET=1x0000000000000000000000000000000AA --persist-to ~/.cache/homepage-wrangler
+```
+
+Keep `--persist-to` outside the project folder, otherwise wrangler's own writes trigger endless reloads.
 
 ## Deploying to Cloudflare Pages
 

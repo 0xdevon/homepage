@@ -350,7 +350,7 @@ function scheduleRssListFill() {
 }
 
 function maybeLoadMoreRssItems() {
-  if (!hasMoreRssItems()) return;
+  if (!hasMoreRssItems() || !rssList.offsetParent) return; // 切到留言板时 RSS 面板隐藏，不再加载
 
   const listCanScroll = rssList.scrollHeight > rssList.clientHeight + 4;
   const nearListBottom = listCanScroll && rssList.scrollTop + rssList.clientHeight >= rssList.scrollHeight - 140;
@@ -584,6 +584,194 @@ async function init() {
   renderTabs(config.rss?.categories || []);
   setupRssLazyLoading();
   loadRss(config);
+  setupGuestbook(config);
+}
+
+// ===== 留言板 =====
+const gbPanel = document.getElementById('gbPanel');
+const rssPanel = document.getElementById('rssPanel');
+const gbList = document.getElementById('gbList');
+const gbForm = document.getElementById('gbForm');
+const gbStatus = document.getElementById('gbStatus');
+const gbCount = document.getElementById('gbCount');
+const gbTime = new Intl.RelativeTimeFormat('zh-CN', { numeric: 'auto' });
+let gbConfig = null;
+let gbOwner = '';
+let gbToken = '';
+let gbWidget = null;
+
+// 同一昵称永远得到同一组渐变色
+function gbAvatarBg(name) {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.codePointAt(0)) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; // 打散，避免相近昵称颜色也相近
+  h = (h ^ (h >>> 13)) >>> 0;
+  const a = h % 360;
+  const b = (a + 40 + (h >> 9) % 60) % 360;
+  return `radial-gradient(circle at 22% 18%, hsl(${b} 90% 80%), transparent 55%),
+    radial-gradient(circle at 80% 85%, hsl(${(a + 300) % 360} 85% 82%), transparent 50%),
+    linear-gradient(135deg, hsl(${a} 75% 62%), hsl(${b} 70% 70%))`;
+}
+
+function gbAgo(ts) {
+  const diff = (ts - Date.now()) / 1000;
+  const units = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
+  for (const [unit, sec] of units) {
+    if (Math.abs(diff) >= sec) return gbTime.format(Math.round(diff / sec), unit);
+  }
+  return '刚刚';
+}
+
+// 留言内容一律走 textContent，不拼 HTML
+function gbItem(m) {
+  const el = document.createElement('article');
+  el.className = 'gb-item';
+  el.innerHTML = '<div class="gb-avatar"></div><div class="gb-body"><div class="gb-meta"><span class="gb-name"></span><span>·</span><time></time></div><p class="gb-text"></p></div>';
+  const avatar = el.querySelector('.gb-avatar');
+  avatar.style.background = gbAvatarBg(m.name);
+  avatar.textContent = [...m.name][0];
+  el.querySelector('.gb-name').textContent = m.name;
+  const time = el.querySelector('time');
+  time.dateTime = new Date(m.created_at).toISOString();
+  time.title = new Date(m.created_at).toLocaleString();
+  time.textContent = gbAgo(m.created_at);
+  el.querySelector('.gb-text').textContent = m.content;
+  if (m.reply) {
+    const reply = document.createElement('div');
+    reply.className = 'gb-reply';
+    const who = document.createElement('b');
+    who.textContent = `${gbOwner}：`;
+    reply.append(who, m.reply);
+    el.querySelector('.gb-body').append(reply);
+  }
+  return el;
+}
+
+async function loadGuestbook(before) {
+  const more = gbList.querySelector('.rss-more');
+  if (more) more.disabled = true;
+  try {
+    const url = new URL(gbConfig.endpoint || '/guestbook', window.location.origin);
+    if (before) url.searchParams.set('before', before);
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    more?.remove();
+    if (!before) {
+      gbList.innerHTML = data.items.length ? '' : '<div class="empty-state">还没有留言，来做第一个吧。</div>';
+      document.querySelectorAll('.gb-total').forEach(el => { el.textContent = data.total || ''; });
+    }
+    gbList.append(...data.items.map(gbItem));
+    if (data.hasMore) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rss-more';
+      btn.textContent = '加载更多留言';
+      btn.addEventListener('click', () => loadGuestbook(data.items.at(-1).id));
+      gbList.append(btn);
+    }
+  } catch (error) {
+    console.error('Guestbook load failed', error);
+    if (more) more.disabled = false;
+    else gbList.innerHTML = '<div class="empty-state">留言加载失败，请稍后再试。</div>';
+  }
+}
+
+// interaction-only：大多数访客完全看不到验证框，只有可疑流量才弹出
+function loadTurnstile() {
+  const sitekey = gbConfig.turnstileSiteKey;
+  if (!sitekey) return;
+  window.onGbTurnstileLoad = () => {
+    gbWidget = window.turnstile.render('#gbTurnstile', {
+      sitekey,
+      appearance: 'interaction-only',
+      theme: root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light',
+      callback: token => { gbToken = token; },
+      'expired-callback': () => { gbToken = ''; },
+      'error-callback': () => { gbToken = ''; }
+    });
+  };
+  const script = document.createElement('script');
+  script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onGbTurnstileLoad';
+  script.async = true;
+  document.head.append(script);
+}
+
+function setGbStatus(text, type = '') {
+  gbStatus.textContent = text;
+  gbStatus.className = `gb-status ${type}`;
+}
+
+function switchPanel(name) {
+  const showGb = name === 'gb';
+  gbPanel.hidden = !showGb;
+  rssPanel.hidden = showGb;
+  document.querySelectorAll('.panel-titles button').forEach(btn => {
+    const active = btn.dataset.panel === name;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+  if (showGb && !gbList.dataset.loaded) {
+    gbList.dataset.loaded = '1';
+    loadGuestbook();
+    loadTurnstile();
+  }
+  if (!showGb) scheduleRssListFill();
+}
+
+function setupGuestbook(config) {
+  gbConfig = config.guestbook;
+  if (!gbConfig) return;
+  gbOwner = gbConfig.ownerName || config.profile?.name || '站长';
+  setText('gbDescription', gbConfig.description || '');
+  const rssTitle = config.rss?.title || 'RSS News';
+  document.querySelectorAll('.panel-titles').forEach(el => el.classList.add('switchable'));
+  document.querySelectorAll('.panel-titles button').forEach(btn => {
+    btn.hidden = false;
+    if (btn.dataset.panel === 'rss') btn.textContent = rssTitle;
+    btn.addEventListener('click', () => switchPanel(btn.dataset.panel));
+  });
+
+  gbForm.content.addEventListener('input', () => {
+    gbCount.textContent = `${[...gbForm.content.value].length} / 500`;
+  });
+
+  gbForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (gbConfig.turnstileSiteKey && !gbToken) {
+      setGbStatus('正在进行人机验证，请稍候再点发送');
+      return;
+    }
+    const button = gbForm.querySelector('.gb-submit');
+    button.disabled = true;
+    setGbStatus('发送中…');
+    try {
+      const res = await fetch(new URL(gbConfig.endpoint || '/guestbook', window.location.origin), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: gbForm.elements.name.value,
+          contact: gbForm.elements.contact.value,
+          content: gbForm.elements.content.value,
+          token: gbToken
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `发送失败（HTTP ${res.status}）`);
+      gbForm.content.value = '';
+      gbCount.textContent = '0 / 500';
+      setGbStatus('已发送，审核通过后展示 ✓', 'ok');
+    } catch (error) {
+      setGbStatus(error.message, 'error');
+    } finally {
+      button.disabled = false;
+      if (gbWidget !== null) {
+        gbToken = '';
+        window.turnstile.reset(gbWidget);
+      }
+    }
+  });
 }
 
 initPwa();

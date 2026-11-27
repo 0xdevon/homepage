@@ -26,7 +26,8 @@ personal-homepage-ios26/
 │   ├── icons/
 │   └── images/background.svg
 ├── functions/
-│   └── rss-proxy.js
+│   ├── rss-proxy.js
+│   └── guestbook.js
 └── workers/rss-proxy-worker.js
 ```
 
@@ -167,6 +168,42 @@ https://rss-proxy.yourname.workers.dev/
 ```
 
 如果把 `proxyEndpoint` 留空，页面会尝试直接读取 RSS；由于跨域限制，很多源会读取失败，最终可能进入 fallback 占位。
+
+## 留言板
+
+留言板和 RSS 共用右侧面板，用左上角的「新闻资讯 / 留言板」切换。后端是 `functions/guestbook.js`（Pages Function）+ Cloudflare D1，用 Turnstile 防垃圾，新留言默认不公开，审核后才展示。删除 `config.json` 里的 `guestbook` 段即可关闭留言板。
+
+### 首次启用
+
+1. 创建 D1 数据库：Cloudflare 控制台 → Storage & Databases → D1 → Create，名称随意（如 `homepage-guestbook`）。
+2. 绑定到 Pages 项目：Pages 项目 → Settings → Bindings → Add → D1 database，变量名填 `DB`。
+3. 创建 Turnstile：控制台 → Turnstile → Add widget，域名填你的站点域名，Widget Mode 选 Managed。
+4. 把 **Site Key** 填到 `config.json > guestbook.turnstileSiteKey`（仓库里默认是 Cloudflare 的测试 key，线上必须替换）。
+5. 把 **Secret Key** 加到 Pages 项目 → Settings → Variables and Secrets，类型选 Secret，名称 `TURNSTILE_SECRET`。
+6. 重新部署。数据表会在第一次请求时自动创建。
+
+### 审核与回复
+
+在控制台 D1 → 你的数据库 → Console 执行 SQL：
+
+```sql
+-- 查看待审核留言（contact 仅站长可见）
+SELECT id, name, contact, content FROM messages WHERE approved = 0;
+-- 通过并回复
+UPDATE messages SET approved = 1, reply = '谢谢！' WHERE id = 3;
+-- 删除
+DELETE FROM messages WHERE id = 3;
+```
+
+### 本地调试
+
+`python3 -m http.server` 不会运行 Functions，需要用 wrangler：
+
+```bash
+npx wrangler pages dev . --d1 DB --binding TURNSTILE_SECRET=1x0000000000000000000000000000000AA --persist-to ~/.cache/homepage-wrangler
+```
+
+`--persist-to` 要指向项目目录之外，否则 wrangler 写入本地数据库会触发自身的文件监听，导致无限重载。
 
 ## 部署到 Cloudflare Pages
 

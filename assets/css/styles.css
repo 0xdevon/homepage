@@ -794,3 +794,255 @@ html[data-theme="dark"] .footer {
     scroll-behavior: auto !important;
   }
 }
+
+/* ===== 留言板 ===== */
+.rss-panel[hidden] {
+  display: none;
+}
+
+/* 面板标题即切换：选中的用正文色，另一个用浅灰 */
+.panel-titles {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+}
+
+.panel-titles button {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--text);
+  cursor: default;
+}
+
+.panel-titles button[hidden] {
+  display: none;
+}
+
+.panel-titles.switchable button:not(.active) {
+  color: var(--muted-2);
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+
+.panel-titles.switchable button:not(.active):hover {
+  color: var(--muted);
+}
+
+.panel-titles button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.gb-total {
+  margin-left: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--muted-2);
+}
+
+.gb-form {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border-2);
+}
+
+.gb-row {
+  display: flex;
+  gap: 10px;
+}
+
+.gb-form input,
+.gb-form textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--card-strong);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.gb-form input:focus,
+.gb-form textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.gb-form textarea {
+  resize: none;
+  height: 58px;
+  line-height: 1.6;
+}
+
+.gb-form input::placeholder,
+.gb-form textarea::placeholder {
+  color: var(--muted-2);
+}
+
+.gb-turnstile:empty {
+  display: none;
+}
+
+.gb-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gb-status {
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.gb-status.ok {
+  color: var(--success);
+}
+
+.gb-status.error {
+  color: #e5484d;
+}
+
+.gb-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted-2);
+}
+
+.gb-count,
+.gb-submit {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.gb-submit {
+  border: 0;
+  cursor: pointer;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 9px 20px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 60%, var(--accent-2)));
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 30%, transparent);
+  transition: opacity 160ms ease;
+}
+
+.gb-submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.gb-list {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 133, 155, 0.36) transparent;
+}
+
+.gb-item {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border-2);
+}
+
+.gb-avatar {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 14px rgba(40, 70, 110, 0.14);
+}
+
+.gb-body {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.gb-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.gb-name {
+  color: var(--text);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.gb-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.gb-reply {
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--card-strong);
+  border-left: 3px solid var(--accent);
+  font-size: 13px;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.gb-reply b {
+  color: var(--accent);
+}
+
+@media (max-width: 900px) {
+  .gb-list {
+    overflow: visible;
+  }
+
+  .gb-row {
+    flex-direction: column;
+  }
+
+  .gb-count {
+    display: none;
+  }
+
+  .gb-submit {
+    margin-left: auto;
+  }
+}
