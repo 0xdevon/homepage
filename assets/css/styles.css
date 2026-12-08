@@ -144,6 +144,12 @@ button {
   overflow: hidden;
 }
 
+/* Chromium：先用 SVG 位移图弯折边缘背景，再磨砂（滤镜定义在 index.html 的 #lg-refract） */
+html.lg-refract .glass {
+  backdrop-filter: url(#lg-refract) var(--blur);
+  -webkit-backdrop-filter: url(#lg-refract) var(--blur);
+}
+
 /* 参考实现没有额外的斜向高光层，玻璃感只来自 blur + saturate + 细边框 + 双层投影 */
 
 /* 不支持 backdrop-filter 的环境（旧浏览器 / 部分 WebView）退回实心卡片，保证可读性 */

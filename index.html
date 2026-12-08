@@ -11,9 +11,20 @@
   <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
   <title>Homepage</title>
-  <link rel="stylesheet" href="assets/css/styles.css?v=20" />
+  <link rel="stylesheet" href="assets/css/styles.css?v=21" />
 </head>
 <body>
+<!-- 液态玻璃边缘折射：位移图把背景在面板边缘向内弯折。
+     backdrop-filter: url() 只有 Chromium 支持，其余浏览器不加 class，保持原来的磨砂效果 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="lg-refract" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+    <feImage result="mapX" x="0" y="0" width="1" height="1" preserveAspectRatio="none" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' preserveAspectRatio='none'%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%23f00'/%3E%3Cstop offset='.06' stop-color='%23800000'/%3E%3Cstop offset='.94' stop-color='%23800000'/%3E%3Cstop offset='1' stop-color='%23000'/%3E%3C/linearGradient%3E%3Crect width='100' height='100' fill='url(%23g)'/%3E%3C/svg%3E"/>
+    <feImage result="mapY" x="0" y="0" width="1" height="1" preserveAspectRatio="none" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%230f0'/%3E%3Cstop offset='.06' stop-color='%23008000'/%3E%3Cstop offset='.94' stop-color='%23008000'/%3E%3Cstop offset='1' stop-color='%23000'/%3E%3C/linearGradient%3E%3Crect width='100' height='100' fill='url(%23g)'/%3E%3C/svg%3E"/>
+    <feComposite in="mapX" in2="mapY" operator="arithmetic" k2="1" k3="1" result="map"/>
+    <feDisplacementMap in="SourceGraphic" in2="map" scale="0.05" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+<script>if (navigator.userAgentData) document.documentElement.classList.add('lg-refract');</script>
 <main class="shell">
   <aside class="sidebar glass fade-in">
     <div class="profile-top">

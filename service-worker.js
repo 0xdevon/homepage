@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'homepage-pwa';
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v8';
 const STATIC_CACHE = `${CACHE_PREFIX}-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -7,7 +7,7 @@ const APP_SHELL = [
     './index.html',
     './config.json',
     './site.webmanifest',
-    './assets/css/styles.css?v=20',
+    './assets/css/styles.css?v=21',
     './assets/js/app.js?v=18',
     './assets/images/apple-touch-icon.png',
     './assets/images/favicon-32x32.png',
